@@ -64,6 +64,7 @@ app.get('/api/reports/:id', (req, res) => {
 });
 
 app.use('/fonts', express.static(path.join(__dirname, 'node_modules/@fontsource-variable/space-grotesk/files')));
+app.use('/fonts', express.static(path.join(__dirname, 'node_modules/@fontsource-variable/work-sans/files')));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.use((req, res) => res.status(404).type('text').send('Page not found.'));
 

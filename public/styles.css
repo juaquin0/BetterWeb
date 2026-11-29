@@ -4,11 +4,17 @@
   font-weight: 300 700;
   font-display: swap;
 }
+@font-face {
+  font-family: "Work Sans";
+  src: url("/fonts/work-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
   --plum: #522B47;
   --plum-dark: #2A1224;
   --card: #3D1D34;
-  --peach: #FFB86B;
+  --peach: #FFC9A7;
   --cream: #FBF6F4;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -18,7 +24,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font: 400 1.0625rem/1.6 "Space Grotesk", system-ui, sans-serif;
+  font: 400 1.0625rem/1.5 "Work Sans", system-ui, sans-serif;
   color: #fff;
 }
 /* Soft mesh-gradient glow. The lightest color keeps white text above 4.5:1. */
@@ -28,16 +34,16 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(40rem 32rem at 0% 0%, #8A4A78, transparent 70%),
-    radial-gradient(36rem 30rem at 100% 8%, #8C4468, transparent 70%),
-    radial-gradient(38rem 32rem at 100% 100%, #7F4472, transparent 70%),
-    radial-gradient(32rem 28rem at 0% 100%, #74406A, transparent 70%);
+    radial-gradient(34rem 34rem at 92% 30%, #7E406C, transparent 75%),
+    radial-gradient(30rem 34rem at 4% 95%, #7E406C, transparent 75%);
 }
-main { flex: 1; padding-bottom: 4rem; }
+main { flex: 1; }
+main > .wrap:only-child { padding-bottom: 4rem; }
 main:focus, section:focus { outline: none; }
 .wrap { width: min(70rem, 100% - 2.5rem); margin-inline: auto; }
+h1, h2, h3, nav, .logo, .label, legend, dt { font-family: "Space Grotesk", system-ui, sans-serif; }
 h1, h2, h3 { line-height: 1.2; overflow-wrap: anywhere; }
-h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 1.5rem 0 1rem; }
+h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin: clamp(2rem, 8vw, 7rem) 0 1.5rem; color: var(--cream); }
 h2 { font-size: 1.75rem; margin: 2.5rem 0 1rem; }
 h3 { font-size: 1.375rem; margin: 0 0 .75rem; }
 p { max-width: 70ch; overflow-wrap: anywhere; }
@@ -58,11 +64,11 @@ a { color: inherit; }
 .button, button.button {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 48px; padding: .6rem 1.5rem; border: 0; border-radius: 999px;
-  background: var(--peach); color: var(--plum-dark);
-  font: 600 1rem/1.2 "Space Grotesk", system-ui, sans-serif;
+  background: var(--peach); color: var(--plum);
+  font: 500 1rem/1.2 "Space Grotesk", system-ui, sans-serif;
   text-decoration: none; cursor: pointer; transition: background-color .15s;
 }
-.button:hover { background: #FFC98D; }
+.button:hover { background: #FFDCC6; }
 .button[aria-disabled="true"] { cursor: progress; }
 
 .site-header {
@@ -75,13 +81,22 @@ nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem;
 nav a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 nav a:not(.button):hover, nav a[aria-current] { text-decoration: underline; text-underline-offset: .3em; }
 
-.hero { padding-block: clamp(2rem, 8vw, 6rem); text-align: center; }
-.hero h1 { font-size: clamp(2.5rem, 8vw, 4.5rem); margin-top: 0; }
-.hero .lead { margin-inline: auto; font-size: 1.1875rem; max-width: 60ch; }
-.scan-form { max-width: 42rem; margin: 2rem auto 0; text-align: left; }
-.scan-form label { display: block; margin-bottom: .5rem; font-weight: 500; }
-.scan-row { display: flex; flex-wrap: wrap; gap: .75rem; }
-.scan-row input { flex: 1 1 16rem; min-width: 0; }
+.site-header nav { padding: .5rem 1rem .5rem 1.5rem; border: 1px solid rgb(255 255 255 / .6); border-radius: 2rem; }
+.arrow { width: 1.25em; height: 1.25em; margin-left: .5em; flex: none; }
+.hero { padding-block: clamp(3rem, 12vw, 9rem) clamp(4rem, 16vw, 13rem); text-align: center; }
+.hero h1 { margin: 0 0 1rem; }
+.hero .lead { margin-inline: auto; max-width: 54ch; }
+.hero .lead strong { display: block; font-weight: 500; }
+.scan-form { max-width: 36rem; margin: 2rem auto 0; text-align: left; }
+.scan-row { position: relative; }
+.scan-row input[type="url"] { display: block; width: 100%; min-height: 56px; padding-right: 9rem; border-color: var(--cream); background: var(--cream); }
+.scan-row .button { position: absolute; top: 4px; right: 4px; }
+/* The button sits on cream, so a plum gap keeps its white focus ring visible. */
+.scan-row .button:focus-visible { box-shadow: 0 0 0 3px var(--plum-dark), 0 0 0 8px var(--plum-dark); }
+@media (max-width: 30rem) {
+  .scan-row input[type="url"] { padding-right: 1.25rem; }
+  .scan-row .button { position: static; width: 100%; margin-top: .75rem; }
+}
 input[type="url"], textarea, select {
   min-height: 48px; padding: .6rem 1.25rem; border: 2px solid #fff; border-radius: 999px;
   background: #fff; color: var(--plum-dark); font: inherit;
@@ -98,14 +113,19 @@ select { max-width: 100%; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.how { background: var(--cream); color: var(--plum-dark); padding-block: 4rem; }
-.how h2 { margin-top: 0; text-align: center; }
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 2rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+.cream { background: var(--cream); color: var(--plum); padding-block: clamp(3rem, 8vw, 6rem); }
+.cream h2 { margin: 0 0 clamp(2rem, 5vw, 4rem); font-size: clamp(2rem, 5vw, 3.5rem); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 2.5rem 4rem; margin: 0; padding: 0 clamp(0rem, 7vw, 6rem); list-style: none; }
+.steps li { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-start; }
+.steps li > div { flex: 1 1 12rem; max-width: 19rem; }
+.steps h3 { font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 500; line-height: 1.25; margin: 0 0 .25rem; }
+.steps p { margin: 0; }
 .step-number {
-  display: inline-grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 1rem;
-  border-radius: 50%; background: var(--plum); color: #fff; font-weight: 700; font-size: 1.25rem;
+  display: inline-grid; place-items: center; min-width: 5rem; padding: .1rem .75rem; border: 1px solid var(--plum); border-radius: 1.5rem;
+  font: 700 clamp(1.75rem, 4vw, 2.5rem)/1.25 "Space Grotesk", system-ui, sans-serif;
 }
-.about { padding-top: 1.5rem; }
+.breakdown { margin-top: clamp(4rem, 12vw, 10rem); }
+.breakdown p { margin: 0; max-width: 60ch; margin-left: clamp(0rem, 7vw, 6rem); }
 
 .notice { padding: .9rem 1.25rem; border-radius: 1rem; background: var(--card); border-left: 6px solid var(--peach); }
 .card { margin: 1.5rem 0; padding: clamp(1.25rem, 4vw, 2rem); border-radius: 1.5rem; background: var(--card); }
@@ -133,15 +153,24 @@ legend { padding: 0; font-weight: 600; }
 summary { display: list-item; min-height: 44px; padding: .55rem 0; font-weight: 600; cursor: pointer; }
 .actions { display: flex; flex-wrap: wrap; gap: 1rem; }
 
-.reports-list { padding: 0; list-style: none; }
-.reports-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
-.reports-list h2 { margin: 0 0 .5rem; font-size: 1.375rem; }
-.reports-list p { margin: 0; overflow-wrap: anywhere; }
-.reports-list li > div { flex: 1 1 18rem; min-width: 0; }
+.reports-list { padding: 0; margin: 0; list-style: none; }
+.reports-list .card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem;
+  margin: 0 0 1.5rem; padding: 1.25rem clamp(1.25rem, 4vw, 3.25rem); border: 1px solid #fff; background: none;
+}
+.reports-list .card > div { flex: 1 1 18rem; min-width: 0; }
+.report-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.6rem; }
+.reports-list h2 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 500; }
+.reports-list p { margin: 0; }
 
-.site-footer { padding-block: 2.5rem; background: var(--plum-dark); }
-.site-footer .wrap { display: grid; gap: 1rem; }
+.site-footer {
+  padding-block: 2.5rem; background: radial-gradient(24rem 26rem at 95% 45%, #94567F, transparent 75%), var(--plum);
+}
 .site-footer p { margin: 0; }
+.footer-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+.footer-top ul { gap: .5rem clamp(1.5rem, 6vw, 4.5rem); }
+.footer-text { display: grid; gap: 1rem; max-width: 27rem; margin: 1rem 0 clamp(3rem, 10vw, 8rem); }
+.copyright { max-width: none; padding-top: 1.25rem; border-top: 1px solid #fff; text-align: center; }
 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) {

@@ -15,7 +15,7 @@
     <a class="logo" href="/" aria-current="page" aria-label="BetterWeb home">BetterWeb</a>
     <nav aria-label="Main">
       <ul>
-        <li><a href="/#about">About Us</a></li>
+        <li><a href="/about">About Us</a></li>
         <li><a href="/reports">Your Reports</a></li>
         <li><a class="button" href="/#url">Get Started</a></li>
       </ul>
@@ -24,49 +24,51 @@
   <main id="main" tabindex="-1">
     <section class="hero wrap" aria-labelledby="hero-title">
       <h1 id="hero-title">Fast Accessibility Fixes</h1>
-      <p class="lead">BetterWeb scans your web page for accessibility issues, explains each one in plain language, and drafts a fix you can review. Built for small teams without an accessibility specialist.</p>
+      <p class="lead">BetterWeb scans your web page for accessibility issues, explains each one in plain language, and drafts a fix you can review. Built for small teams without an accessibility specialist. <strong>For designers and developers.</strong></p>
       <form id="scan-form" class="scan-form" novalidate>
-        <label for="url">Website URL</label>
+        <label class="visually-hidden" for="url">Website URL</label>
         <div class="scan-row">
-          <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" aria-describedby="scan-error" required>
-          <button id="check" class="button" type="submit">Check</button>
+          <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="Paste Website URL" aria-describedby="scan-error" required>
+          <button id="check" class="button" type="submit">Check <svg class="arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <div id="scan-error" class="message error" role="alert"></div>
         <div id="scan-status" class="message status" role="status" aria-live="polite"></div>
       </form>
       <noscript><p>BetterWeb needs JavaScript to run a scan.</p></noscript>
     </section>
-    <section class="how" aria-labelledby="how-title">
-      <div class="wrap">
+    <div class="cream">
+      <section class="wrap" aria-labelledby="how-title">
         <h2 id="how-title">How it works</h2>
-        <ol class="steps">
-          <li><span class="step-number" aria-hidden="true">1</span><h3>Scan</h3><p>Paste a URL. We open the page and run automated accessibility checks on it.</p></li>
-          <li><span class="step-number" aria-hidden="true">2</span><h3>Understand</h3><p>AI explains each issue in plain language, including who it affects.</p></li>
-          <li><span class="step-number" aria-hidden="true">3</span><h3>Fix</h3><p>Review a drafted design fix and code fix for each issue.</p></li>
-          <li><span class="step-number" aria-hidden="true">4</span><h3>Decide</h3><p>Verify the results, then accept, modify, or reject each suggestion.</p></li>
+        <ol class="steps" role="list">
+          <li><span class="step-number" aria-hidden="true">01</span><div><h3>Scan.</h3><p>Paste a URL. BetterWeb checks your page against WCAG using axe-core, an open-source accessibility engine.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">02</span><div><h3>Understand.</h3><p>AI explains each issue: what's wrong, who it affects, and how serious it is.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">03</span><div><h3>Fix.</h3><p>You get a suggested fix for both design and code, with a confidence rating so you know how much to trust it.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">04</span><div><h3>Decide.</h3><p>You review every suggestion and choose to accept, modify, or reject it. BetterWeb keeps a log of your decisions.</p></div></li>
         </ol>
-      </div>
-    </section>
-    <section id="about" class="about wrap" aria-labelledby="about-title" tabindex="-1">
-      <h2 id="about-title">About Us</h2>
-      <p>BetterWeb is a school project that helps small teams find and understand accessibility issues. It drafts suggestions, and a person makes every decision.</p>
-    </section>
+      </section>
+      <section class="wrap breakdown" aria-labelledby="breakdown-title">
+        <h2 id="breakdown-title">Performance Breakdown</h2>
+        <p>BetterWeb shows you what to change and where, so your workflow can be as quick and simple as possible, whether you're a designer or a developer (or both). Web interfaces are checked against WCAG issues at levels A and AA. You will see who will be affected, suggested fix, and priority.</p>
+      </section>
+    </div>
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <div>
+      <div class="footer-top">
         <p class="logo">BetterWeb</p>
-        <p>AI-assisted accessibility checks for small teams.</p>
+        <nav aria-label="Footer">
+          <ul>
+            <li><a href="/about">About Us</a></li>
+            <li><a href="/reports">Your Reports</a></li>
+            <li><a href="/#url">Get Started</a></li>
+          </ul>
+        </nav>
       </div>
-      <nav aria-label="Footer">
-        <ul>
-          <li><a href="/#about">About Us</a></li>
-          <li><a href="/reports">Your Reports</a></li>
-          <li><a href="/#url">Get Started</a></li>
-        </ul>
-      </nav>
-      <p class="footer-note">BetterWeb can't certify that a site is accessible. Manual testing and feedback from real users are still essential.</p>
-      <p>© 2026 BetterWeb</p>
+      <div class="footer-text">
+        <p>AI-assisted accessibility checks for small teams.</p>
+        <p>BetterWeb can't certify that a site is accessible. Manual testing and feedback from real users are still essential.</p>
+      </div>
+      <p class="copyright">© 2026 BetterWeb</p>
     </div>
   </footer>
 </body>
