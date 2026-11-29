@@ -21,6 +21,7 @@ function simplify(violations) {
       impact: v.impact,
       description: v.help,
       wcag: v.tags.filter(t => t.startsWith('wcag')),
+      elementCount: v.nodes.length, // total found; only the first 3 are kept below
       elements: v.nodes.slice(0, 3).map(n => ({
         selector: n.target.flat().join(' '),
         html: n.html.slice(0, 300)
