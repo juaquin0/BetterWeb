@@ -23,7 +23,7 @@
       },
       {
         "selector": ".nav-main__hours--desktop > a[href$=\"visit\"] > .block-broad-today-hours-block.block-broad-hours.block > .broad-todays-hours.is-loaded[data-broad-todays-hours=\"\"] > .broad-todays-hours__status",
-        "html": "<span class=\"broad-todays-hours__status\">The Broad is closed today</span>"
+        "html": "<span class=\"broad-todays-hours__status\">Open Tomorrow at 10 am</span>"
       },
       {
         "selector": ".form-newsletter__copy",
