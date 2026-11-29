@@ -1,5 +1,8 @@
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 const express = require('express');
 const { scan } = require('./scan');
+const { addAdvice } = require('./ai');
 const { UserError, validateUrl } = require('./url-safety');
 
 const PORT = process.env.PORT || 3000;
@@ -29,7 +32,7 @@ function checkRateLimit(ip) {
 app.post('/scan', async (req, res) => {
   const url = await validateUrl(req.body?.url); // typos don't use up the visitor's turn
   checkRateLimit(req.ip);
-  res.json(await scan(url));
+  res.json(await addAdvice(await scan(url)));
 });
 
 app.use((err, req, res, next) => {
