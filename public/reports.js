@@ -43,7 +43,8 @@ async function load() {
       add(title, 'p', r.url);
       const meta = add(info, 'p', 'Scanned ');
       add(meta, 'time', date, { dateTime: r.scannedAt });
-      meta.append(` • ${r.issueCount} issue${r.issueCount === 1 ? '' : 's'}`);
+      const counts = r.severities.map(s => `${s.count} ${s.severity}`).join(', ');
+      meta.append(` • ${r.issueCount} issue${r.issueCount === 1 ? '' : 's'}${counts ? `: ${counts}` : ''}`);
       const link = add(item, 'a', 'View Report ', { className: 'button', href: `/report?id=${encodeURIComponent(r.id)}` });
       link.append(arrow());
       // Keep the name unique when the same site was scanned more than once.

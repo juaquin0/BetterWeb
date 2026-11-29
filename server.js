@@ -45,15 +45,27 @@ const reports = new Map();
 app.post('/scan', async (req, res) => {
   const url = await validateUrl(req.body?.url); // typos don't use up the visitor's turn
   checkRateLimit(req.ip);
-  const report = { id: crypto.randomUUID(), ...await addAdvice(await scan(url)) };
+  const result = await addAdvice(await scan(url));
+  const report = { id: crypto.randomUUID(), ...result, severities: severityCounts(result.violations) };
   reports.set(report.id, report);
   if (reports.size > MAX_REPORTS) reports.delete(reports.keys().next().value);
   res.json(report);
 });
 
+// Issue types per axe severity, for example [{ severity: 'critical', count: 2 }].
+function severityCounts(violations) {
+  const counts = new Map();
+  for (const v of violations) {
+    const severity = v.impact || 'unrated';
+    counts.set(severity, (counts.get(severity) || 0) + 1);
+  }
+  return [...counts].map(([severity, count]) => ({ severity, count })); // violations are already sorted
+}
+
 app.get('/api/reports', (req, res) => {
   const list = [...reports.values()].reverse()
-    .map(({ id, siteName, finalUrl, scannedAt, issueCount }) => ({ id, siteName, url: finalUrl, scannedAt, issueCount }));
+    .map(({ id, siteName, finalUrl, scannedAt, issueCount, severities }) =>
+      ({ id, siteName, url: finalUrl, scannedAt, issueCount, severities }));
   res.set('Cache-Control', 'no-store').json(list);
 });
 

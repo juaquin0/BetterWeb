@@ -124,8 +124,22 @@ select { max-width: 100%; }
   display: inline-grid; place-items: center; min-width: 5rem; padding: .1rem .75rem; border: 1px solid var(--plum); border-radius: 1.5rem;
   font: 700 clamp(1.75rem, 4vw, 2.5rem)/1.25 "Space Grotesk", system-ui, sans-serif;
 }
-.breakdown { margin-top: clamp(4rem, 12vw, 10rem); }
-.breakdown p { margin: 0; max-width: 60ch; margin-left: clamp(0rem, 7vw, 6rem); }
+.breakdown { display: flex; flex-wrap: wrap; align-items: center; gap: 3rem 4rem; margin-top: clamp(4rem, 12vw, 10rem); }
+.breakdown > div { flex: 1 1 30rem; min-width: 0; }
+.ring { flex: 0 1 15rem; margin: 0 auto; text-align: center; }
+.ring-chart { position: relative; width: 12rem; max-width: 100%; margin: 0 auto; }
+.ring-chart svg { display: block; width: 100%; }
+.ring-chart p { position: absolute; inset: 0; display: grid; align-content: center; margin: 0; font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; }
+.ring-number { font-size: 4rem; line-height: 1; }
+.ring ul { display: inline-grid; gap: .25rem; margin: 1rem 0; padding: 0; list-style: none; text-align: left; }
+.swatch { display: inline-block; width: .9em; height: .9em; margin-right: .6em; border-radius: 50%; }
+.critical { stroke: #522B47; }
+.serious { stroke: #8A4A78; }
+.moderate { stroke: #B5709F; }
+.swatch.critical { background: #522B47; }
+.swatch.serious { background: #8A4A78; }
+.swatch.moderate { background: #B5709F; }
+.breakdown > div > p { margin: 0; max-width: 60ch; margin-left: clamp(0rem, 7vw, 6rem); }
 
 .notice { padding: .9rem 1.25rem; border-radius: 1rem; background: var(--card); border-left: 6px solid var(--peach); }
 .card { margin: 1.5rem 0; padding: clamp(1.25rem, 4vw, 2rem); border-radius: 1.5rem; background: var(--card); }

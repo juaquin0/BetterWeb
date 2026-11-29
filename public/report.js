@@ -185,7 +185,8 @@ function render() {
   document.title = `${heading.textContent} | BetterWeb`;
   const date = new Date(report.scannedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
   root.append(el('p', {}, `${report.finalUrl}, scanned ${date}`));
-  statusText.textContent = `${report.issueCount} issue type${report.issueCount === 1 ? '' : 's'} found.`;
+  const counts = report.severities.map(s => `${s.count} ${s.severity}`).join(', ');
+  statusText.textContent = `${report.issueCount} issue type${report.issueCount === 1 ? '' : 's'} found${counts ? ` (axe severity: ${counts})` : ''}.`;
 
   if (report.aiError) root.append(el('p', { class: 'notice' }, report.aiError));
   if (report.violations.length > report.aiLimit) {

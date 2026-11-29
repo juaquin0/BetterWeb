@@ -47,8 +47,28 @@
         </ol>
       </section>
       <section class="wrap breakdown" aria-labelledby="breakdown-title">
-        <h2 id="breakdown-title">Performance Breakdown</h2>
-        <p>BetterWeb shows you what to change and where, so your workflow can be as quick and simple as possible, whether you're a designer or a developer (or both). Web interfaces are checked against WCAG issues at levels A and AA. You will see who will be affected, suggested fix, and priority.</p>
+        <div>
+          <h2 id="breakdown-title">Performance Breakdown</h2>
+          <p>BetterWeb shows you what to change and where, so your workflow can be as quick and simple as possible, whether you're a designer or a developer (or both). Web interfaces are checked against WCAG issues at levels A and AA. You will see who will be affected, suggested fix, and priority.</p>
+        </div>
+        <figure class="ring">
+          <div class="ring-chart">
+            <svg viewBox="0 0 164 164" aria-hidden="true" focusable="false">
+              <g fill="none" stroke-width="12" transform="rotate(-90 82 82)">
+                <circle class="critical" cx="82" cy="82" r="75" pathLength="100" stroke-dasharray="24 76"/>
+                <circle class="serious" cx="82" cy="82" r="75" pathLength="100" stroke-dasharray="49 51" stroke-dashoffset="-25"/>
+                <circle class="moderate" cx="82" cy="82" r="75" pathLength="100" stroke-dasharray="24 76" stroke-dashoffset="-75"/>
+              </g>
+            </svg>
+            <p><span class="ring-number">8</span> <span class="ring-label">issues</span></p>
+          </div>
+          <ul role="list">
+            <li><span class="swatch critical" aria-hidden="true"></span>2 critical</li>
+            <li><span class="swatch serious" aria-hidden="true"></span>4 serious</li>
+            <li><span class="swatch moderate" aria-hidden="true"></span>2 moderate</li>
+          </ul>
+          <figcaption>Example: a scan of W3C's inaccessible demo page</figcaption>
+        </figure>
       </section>
     </div>
   </main>
