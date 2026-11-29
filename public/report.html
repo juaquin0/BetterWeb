@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accessibility report | BetterWeb</title>
+  <meta name="description" content="An AI-assisted accessibility report.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/report.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header wrap">
+    <a class="logo" href="/" aria-label="BetterWeb home">BetterWeb</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/#about">About Us</a></li>
+        <li><a href="/reports">Your Reports</a></li>
+        <li><a class="button" href="/#url">Get Started</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <h1 id="report-title">Accessibility report</h1>
+      <p class="notice">Automated tools only catch some accessibility issues. Manual testing is still needed.</p>
+      <p id="report-status" role="status" aria-live="polite">Loading report…</p>
+      <div id="report-error" class="message error" role="alert"></div>
+      <div id="report"></div>
+      <noscript><p>BetterWeb needs JavaScript to show a report.</p></noscript>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p class="logo">BetterWeb</p>
+        <p>AI-assisted accessibility checks for small teams.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="/#about">About Us</a></li>
+          <li><a href="/reports">Your Reports</a></li>
+          <li><a href="/#url">Get Started</a></li>
+        </ul>
+      </nav>
+      <p class="footer-note">BetterWeb can't certify that a site is accessible. Manual testing and feedback from real users are still essential.</p>
+      <p>© 2026 BetterWeb</p>
+    </div>
+  </footer>
+</body>
+</html>

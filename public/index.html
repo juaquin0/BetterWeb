@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetterWeb: Fast Accessibility Fixes</title>
+  <meta name="description" content="AI-assisted accessibility checks for small teams.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/home.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header wrap">
+    <a class="logo" href="/" aria-current="page" aria-label="BetterWeb home">BetterWeb</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/#about">About Us</a></li>
+        <li><a href="/reports">Your Reports</a></li>
+        <li><a class="button" href="/#url">Get Started</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <h1 id="hero-title">Fast Accessibility Fixes</h1>
+      <p class="lead">BetterWeb scans your web page for accessibility issues, explains each one in plain language, and drafts a fix you can review. Built for small teams without an accessibility specialist.</p>
+      <form id="scan-form" class="scan-form" novalidate>
+        <label for="url">Website URL</label>
+        <div class="scan-row">
+          <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" aria-describedby="scan-error" required>
+          <button id="check" class="button" type="submit">Check</button>
+        </div>
+        <div id="scan-error" class="message error" role="alert"></div>
+        <div id="scan-status" class="message status" role="status" aria-live="polite"></div>
+      </form>
+      <noscript><p>BetterWeb needs JavaScript to run a scan.</p></noscript>
+    </section>
+    <section class="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <h2 id="how-title">How it works</h2>
+        <ol class="steps">
+          <li><span class="step-number" aria-hidden="true">1</span><h3>Scan</h3><p>Paste a URL. We open the page and run automated accessibility checks on it.</p></li>
+          <li><span class="step-number" aria-hidden="true">2</span><h3>Understand</h3><p>AI explains each issue in plain language, including who it affects.</p></li>
+          <li><span class="step-number" aria-hidden="true">3</span><h3>Fix</h3><p>Review a drafted design fix and code fix for each issue.</p></li>
+          <li><span class="step-number" aria-hidden="true">4</span><h3>Decide</h3><p>Verify the results, then accept, modify, or reject each suggestion.</p></li>
+        </ol>
+      </div>
+    </section>
+    <section id="about" class="about wrap" aria-labelledby="about-title" tabindex="-1">
+      <h2 id="about-title">About Us</h2>
+      <p>BetterWeb is a school project that helps small teams find and understand accessibility issues. It drafts suggestions, and a person makes every decision.</p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p class="logo">BetterWeb</p>
+        <p>AI-assisted accessibility checks for small teams.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="/#about">About Us</a></li>
+          <li><a href="/reports">Your Reports</a></li>
+          <li><a href="/#url">Get Started</a></li>
+        </ul>
+      </nav>
+      <p class="footer-note">BetterWeb can't certify that a site is accessible. Manual testing and feedback from real users are still essential.</p>
+      <p>© 2026 BetterWeb</p>
+    </div>
+  </footer>
+</body>
+</html>

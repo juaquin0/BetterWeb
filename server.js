@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 const express = require('express');
@@ -11,6 +12,14 @@ const SCAN_INTERVAL = 10_000;
 
 const app = express();
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin'
+  });
+  next();
+});
 app.use(express.json({ limit: '10kb' }));
 
 // One scan every 10 seconds per visitor, identified by IP address.
@@ -29,11 +38,34 @@ function checkRateLimit(ip) {
   lastScan.set(ip, now);
 }
 
+// Reports live in memory only. They disappear when the server restarts.
+const MAX_REPORTS = 100;
+const reports = new Map();
+
 app.post('/scan', async (req, res) => {
   const url = await validateUrl(req.body?.url); // typos don't use up the visitor's turn
   checkRateLimit(req.ip);
-  res.json(await addAdvice(await scan(url)));
+  const report = { id: crypto.randomUUID(), ...await addAdvice(await scan(url)) };
+  reports.set(report.id, report);
+  if (reports.size > MAX_REPORTS) reports.delete(reports.keys().next().value);
+  res.json(report);
 });
+
+app.get('/api/reports', (req, res) => {
+  const list = [...reports.values()].reverse()
+    .map(({ id, siteName, finalUrl, scannedAt, issueCount }) => ({ id, siteName, url: finalUrl, scannedAt, issueCount }));
+  res.set('Cache-Control', 'no-store').json(list);
+});
+
+app.get('/api/reports/:id', (req, res) => {
+  const report = reports.get(req.params.id);
+  if (!report) throw new UserError('That report is no longer available. Reports are cleared when the server restarts.', 404);
+  res.set('Cache-Control', 'no-store').json(report);
+});
+
+app.use('/fonts', express.static(path.join(__dirname, 'node_modules/@fontsource-variable/space-grotesk/files')));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.use((req, res) => res.status(404).type('text').send('Page not found.'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
