@@ -1,7 +1,7 @@
 const root = document.getElementById('report');
 const statusText = document.getElementById('report-status');
 const errorText = document.getElementById('report-error');
-const COLUMNS = ['Issue', 'AI recommendation', 'My decision', 'Reason', 'Also flagged by Silktide'];
+const COLUMNS = ['Issue', 'AI recommendation', 'My decision', 'Reason'];
 
 // All page content is added as text, never as HTML, because it comes from scanned sites and AI.
 function el(tag, attrs = {}, ...children) {
@@ -41,7 +41,7 @@ function csvCell(value) {
 function buildCsv() {
   const rows = report.violations.map(v => {
     const s = state[v.rule];
-    return [v.description, recommendation(v), s.decision, s.reason, s.silktide];
+    return [v.description, recommendation(v), s.decision, s.reason];
   });
   return [COLUMNS, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
 }
@@ -170,12 +170,6 @@ function buildCard(v, index) {
   reason.addEventListener('input', () => { s.reason = reason.value; save(); });
   card.append(el('div', { class: 'field' },
     el('label', { for: `${id}-reason` }, 'Reason', hidden(` for ${v.description}`)), reason));
-
-  const silktide = el('select', { id: `${id}-silktide` },
-    ...['Not checked', 'Yes', 'No'].map(o => el('option', { value: o, selected: s.silktide === o }, o)));
-  silktide.addEventListener('change', () => { s.silktide = silktide.value; save(); });
-  card.append(el('div', { class: 'field' },
-    el('label', { for: `${id}-silktide` }, 'Also flagged by Silktide?', hidden(` ${v.description}`)), silktide));
   return card;
 }
 
@@ -227,7 +221,7 @@ async function load() {
     let saved = {};
     try { saved = JSON.parse(sessionStorage.getItem(storageKey)) || {}; } catch { /* start fresh */ }
     for (const v of report.violations) {
-      state[v.rule] = { decision: '', reason: '', silktide: 'Not checked', checks: [], ...saved[v.rule] };
+      state[v.rule] = { decision: '', reason: '', checks: [], ...saved[v.rule] };
     }
     render();
   } catch (err) {

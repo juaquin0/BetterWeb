@@ -97,12 +97,11 @@ nav a:not(.button):hover, nav a[aria-current] { text-decoration: underline; text
   .scan-row input[type="url"] { padding-right: 1.25rem; }
   .scan-row .button { position: static; width: 100%; margin-top: .75rem; }
 }
-input[type="url"], textarea, select {
+input[type="url"], textarea {
   min-height: 48px; padding: .6rem 1.25rem; border: 2px solid #fff; border-radius: 999px;
   background: #fff; color: var(--plum-dark); font: inherit;
 }
 textarea { border-radius: 1rem; width: 100%; min-height: 6rem; resize: vertical; }
-select { max-width: 100%; }
 ::placeholder { color: #6B5565; opacity: 1; }
 .message:empty { display: none; }
 .message { margin-top: 1rem; padding: .9rem 1.25rem; border-radius: 1rem; background: var(--card); overflow-wrap: anywhere; }
