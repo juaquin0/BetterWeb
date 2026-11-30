@@ -45,12 +45,34 @@ const reports = new Map();
 app.post('/scan', async (req, res) => {
   const url = await validateUrl(req.body?.url); // typos don't use up the visitor's turn
   checkRateLimit(req.ip);
-  const result = await addAdvice(await scan(url));
-  const report = { id: crypto.randomUUID(), ...result, severities: severityCounts(result.violations) };
+  const previous = reports.get(req.body.previousId);
+  const result = await addAdvice(await scan(url), previous?.violations);
+  const report = {
+    id: crypto.randomUUID(), ...result,
+    severities: severityCounts(result.violations),
+    ...(previous && compare(previous, result))
+  };
   reports.set(report.id, report);
   if (reports.size > MAX_REPORTS) reports.delete(reports.keys().next().value);
   res.json(report);
 });
+
+// After a rescan, say what changed for each issue. A different final address can't be compared.
+function compare(previous, result) {
+  if (previous.finalUrl !== result.finalUrl) return { comparison: { skipped: true } };
+  const now = new Set(result.violations.map(v => v.rule));
+  const before = new Map(previous.violations.map(v => [v.rule, v]));
+  const gone = previous.resolved || [];
+  return {
+    comparison: { previousId: previous.id, previousScannedAt: previous.scannedAt },
+    violations: result.violations.map(v => ({
+      ...v,
+      change: before.has(v.rule) ? 'still' : gone.some(g => g.rule === v.rule) ? 'again' : 'new',
+      previousCount: before.get(v.rule)?.elementCount
+    })),
+    resolved: [...previous.violations, ...gone].filter(v => !now.has(v.rule)).map(v => ({ ...v, change: 'gone' }))
+  };
+}
 
 // Issue types per axe severity, for example [{ severity: 'critical', count: 2 }].
 function severityCounts(violations) {

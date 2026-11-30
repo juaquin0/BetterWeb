@@ -3,12 +3,15 @@ const Anthropic = require('@anthropic-ai/sdk');
 
 const MAX_ISSUES = 10;
 const SEVERITIES = ['critical', 'serious', 'moderate', 'minor'];
+const ROLES = ['designer', 'developer', 'both'];
 const CONFIDENCE = ['high', 'medium', 'low'];
 const BEST_PRACTICE = 'None. axe lists this as a best practice, with no WCAG criterion.';
 
 const SYSTEM = `You help small teams without an accessibility specialist understand automated axe-core results. A person reviews everything you write and decides what to do.
 
 For each violation in the input, return one entry with the same "rule" id:
+- taskTitle: the work to do as a short to-do item, starting with a verb, at most 9 words, with no period. For example "Add alt text to 33 images".
+- role: who can do the work: "designer" (visual or content choices only), "developer" (code only) or "both".
 - explanation: what is wrong and why it matters, in plain language, 1 to 3 sentences.
 - wcagCriterion: the criterion number and name that match the violation's WCAG tags, for example "1.4.3 Contrast (Minimum), Level AA". If its "wcag" list is empty, say that axe gives no WCAG tag and treats it as a best practice. Do not assign a criterion in that case.
 - whoIsAffected: the groups of people most affected.
@@ -29,6 +32,8 @@ Rules:
 const string = { type: 'string' };
 const properties = {
   rule: string,
+  taskTitle: string,
+  role: { type: 'string', enum: ROLES },
   explanation: string,
   wcagCriterion: string,
   whoIsAffected: string,
@@ -70,6 +75,10 @@ function explainFailure(err) {
   return 'The AI explanations are unavailable right now.';
 }
 
+// Only these fields are sent to the AI. Screenshots and full selector lists stay here.
+const forAi = ({ rule, impact, description, wcag, elementCount, elements }) =>
+  ({ rule, impact, description, wcag, elementCount, elements });
+
 async function requestAdvice(violations) {
   const { ANTHROPIC_API_KEY: apiKey, ANTHROPIC_MODEL: model } = process.env;
   if (!apiKey || apiKey === 'your-api-key-here') {
@@ -88,7 +97,7 @@ async function requestAdvice(violations) {
     system: SYSTEM,
     messages: [{
       role: 'user',
-      content: `Violations found by axe-core:\n${JSON.stringify(violations, null, 2)}`
+      content: `Violations found by axe-core:\n${JSON.stringify(violations.map(forAi), null, 2)}`
     }]
   });
 
@@ -106,15 +115,23 @@ async function requestAdvice(violations) {
   }
 }
 
+// On a rescan, advice is reused when nothing about the issue changed, which saves time and cost.
+const unchanged = (a, b) => JSON.stringify(forAi(a)) === JSON.stringify(forAi(b));
+
 // Adds an "ai" field to each violation. If the AI fails, the axe results are still returned.
-async function addAdvice(result) {
+async function addAdvice(result, previous = []) {
   const selected = result.violations.slice(0, MAX_ISSUES); // already sorted most severe first
   let advice = [];
   let aiError = null;
-  if (selected.length) {
+  const reused = selected.flatMap(v => {
+    const old = previous.find(p => p.ai && unchanged(p, v));
+    return old ? [{ rule: v.rule, ...old.ai }] : [];
+  });
+  const needed = selected.filter(v => !reused.some(r => r.rule === v.rule));
+  if (needed.length) {
     try {
-      advice = await requestAdvice(selected);
-      if (selected.some(v => !advice.some(a => a.rule === v.rule))) {
+      advice = await requestAdvice(needed);
+      if (needed.some(v => !advice.some(a => a.rule === v.rule))) {
         aiError = 'The AI did not return advice for every issue.';
       }
     } catch (err) {
@@ -123,6 +140,7 @@ async function addAdvice(result) {
       console.error('AI step failed:', err.name, err.status ?? '', err instanceof AiError ? err.message : err.error?.error?.message ?? '');
     }
   }
+  advice = [...reused, ...advice];
   const sent = new Set(selected.map(v => v.rule));
   return {
     ...result,

@@ -45,6 +45,11 @@ async function load() {
       add(meta, 'time', date, { dateTime: r.scannedAt });
       const counts = r.severities.map(s => `${s.count} ${s.severity}`).join(', ');
       meta.append(` • ${r.issueCount} issue${r.issueCount === 1 ? '' : 's'}${counts ? `: ${counts}` : ''}`);
+      try { // progress is kept in this browser tab only
+        const saved = Object.values(JSON.parse(sessionStorage.getItem(`betterweb-${r.id}`)) || {});
+        const done = saved.filter(s => s.status === 'verified').length;
+        if (saved.length) add(info, 'p', `${done} of ${saved.length} task${saved.length === 1 ? '' : 's'} verified`);
+      } catch { /* no saved progress */ }
       const link = add(item, 'a', 'View Report ', { className: 'button', href: `/report?id=${encodeURIComponent(r.id)}` });
       link.append(arrow());
       // Keep the name unique when the same site was scanned more than once.
