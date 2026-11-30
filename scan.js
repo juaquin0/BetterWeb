@@ -137,6 +137,7 @@ async function collectImages(page) {
       } catch { /* moving or covered image: list it without a picture */ }
     }
   } catch (err) {
+    found.failed = true;
     console.error('Image list incomplete:', err.message.split('\n')[0]);
   }
   return found;

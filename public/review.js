@@ -174,6 +174,14 @@ function buildAltReview() {
   const images = reviewImages();
   const total = report.images?.total || 0;
   const section = [el('h2', {}, 'Alt text review')];
+  if (!report.images) {
+    section.push(el('p', { class: 'notice' }, 'This report has no image data because the server was running an older version of BetterWeb. Download any CSV you need, restart the server, then scan the page again.'));
+    return section;
+  }
+  if (report.images.failed && !images.length) {
+    section.push(el('p', { class: 'notice' }, 'The images on this page could not be listed. Rescan the page to try again.'));
+    return section;
+  }
   if (!images.length) {
     section.push(el('p', {}, 'No visible images were found. Images added with CSS are not listed here.'));
     return section;
