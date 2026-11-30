@@ -38,6 +38,7 @@ async function scan(input) {
   let timedOut = false;
   try {
     browser = await chromium.launch({
+      chromiumSandbox: true, // Playwright turns this off by default; scanned pages are untrusted
       proxy: { server: proxy.server },
       args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp']
     });

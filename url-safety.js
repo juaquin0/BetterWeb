@@ -105,8 +105,15 @@ async function startSafeProxy() {
         path: url.pathname + url.search,
         headers: { ...req.headers, host: url.host, connection: 'close' }
       }, up => {
-        res.writeHead(up.statusCode, up.headers);
         up.on('error', () => res.destroy());
+        try {
+          res.writeHead(up.statusCode, up.headers);
+        } catch {
+          // A malformed status or header from the site must not crash the server.
+          upstream.destroy();
+          res.destroy();
+          return;
+        }
         up.pipe(res);
       });
       upstream.on('error', () => res.destroy());
