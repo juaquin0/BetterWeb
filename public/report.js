@@ -2,8 +2,10 @@ const root = document.getElementById('report');
 const statusText = document.getElementById('report-status');
 const errorText = document.getElementById('report-error');
 const announcer = document.getElementById('report-announce');
-const COLUMNS = ['Issue', 'AI recommendation', 'My decision', 'Reason', 'Task', 'For', 'Severity', 'Status', 'Rescan result'];
+const COLUMNS = ['Issue', 'AI recommendation', 'My decision', 'Reason', 'Task', 'For', 'Severity', 'Status', 'Rescan result', 'Type'];
 const STATUSES = { todo: 'To do', progress: 'In progress', fixed: 'Fixed', verified: 'Verified', wontfix: "Won't fix" };
+// What the progress panel and filter show. Rejecting a suggestion also closes its task.
+const OUTCOMES = { ...STATUSES, rejected: 'Rejected' };
 const ROLES = { designer: 'Designer', developer: 'Developer', both: 'Designer + developer' };
 const SEVERITIES = ['critical', 'serious', 'moderate', 'minor', 'unrated'];
 const CHANGES = { new: 'New', still: 'Still found', again: 'Found again', gone: 'No longer detected' };
@@ -47,9 +49,14 @@ const titleOf = v => v.ai?.taskTitle || v.description;
 const checksOf = v => (v.ai?.humanChecks?.length ? v.ai.humanChecks : ['Check this issue on the real page with a keyboard and a screen reader.']);
 const allChecked = v => checksOf(v).every(text => state[v.rule].checks[text]);
 // "Won't fix" only counts as closed once there is a reason.
-const isClosed = v => {
+const outcome = v => {
   const s = state[v.rule];
-  return s.status === 'verified' || (s.status === 'wontfix' && s.reason.trim() !== '');
+  if (s.status === 'verified' || (s.status === 'wontfix' && s.reason.trim())) return s.status;
+  return s.decision === 'Reject' ? 'rejected' : s.status;
+};
+const isClosed = v => {
+  const kind = outcome(v);
+  return kind === 'verified' || kind === 'rejected' || (kind === 'wontfix' && state[v.rule].reason.trim() !== '');
 };
 
 function readState(key) {
@@ -72,11 +79,12 @@ function startingState(v, carried) {
   const s = { status: 'todo', decision: '', reason: '', checks: {}, note: '', ...carried };
   if (Array.isArray(s.checks)) s.checks = {};
   s.note = '';
-  if (!carried) return s;
+  if (!carried || (s.decision === 'Reject' && s.status !== 'verified')) return s;
   if ((v.change === 'still' || v.change === 'again') && (s.status === 'fixed' || s.status === 'verified')) {
     s.note = `This was marked ${STATUSES[s.status]}, but the rescan still found it, so it moved back to In progress.`;
     s.status = 'progress';
     s.checks = {};
+    if (s.decision === 'Reject') s.decision = ''; // otherwise the task would stay closed
   } else if (v.change === 'gone' && (s.status === 'todo' || s.status === 'progress')) {
     s.status = 'fixed';
     s.note = 'The rescan no longer detects this, so it moved to Fixed. A person still needs to verify it.';
@@ -99,9 +107,9 @@ function buildCsv() {
   const rows = tasks.map(v => {
     const s = state[v.rule];
     return [v.description, recommendation(v), s.decision, s.reason, titleOf(v), ROLES[roleOf(v)],
-      capital(severityOf(v)), STATUSES[s.status], CHANGES[v.change] || ''];
+      capital(severityOf(v)), OUTCOMES[outcome(v)], CHANGES[v.change] || '', 'Task'];
   });
-  return [COLUMNS, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+  return [COLUMNS, ...rows, ...reviewRows()].map(row => row.map(csvCell).join(',')).join('\r\n');
 }
 
 // Markdown for a GitHub issue. Escaping stops site or AI text from adding HTML, links or @mentions.
@@ -158,7 +166,7 @@ function copyButton(label, context, getText) {
   return el('div', { class: 'actions' }, button, message);
 }
 
-function buildTabs(id, title, panels) {
+function buildTabs(id, label, panels) {
   const tabs = panels.map((p, i) => el('button', {
     type: 'button', role: 'tab', id: `${id}-tab-${i}`, 'aria-controls': `${id}-panel-${i}`
   }, p.label));
@@ -189,7 +197,7 @@ function buildTabs(id, title, panels) {
     });
   });
   select(0);
-  return { select, nodes: [el('div', { role: 'tablist', 'aria-label': `Fixes for ${title}` }, ...tabs), ...bodies] };
+  return { select, tabs, nodes: [el('div', { role: 'tablist', 'aria-label': label }, ...tabs), ...bodies] };
 }
 
 function fact(term, value) {
@@ -225,7 +233,7 @@ function details(v, id) {
          el('pre', {}, el('code', {}, ai.codeFix)),
          copyButton('Copy code', `for ${title}`, () => ai.codeFix)]
       : [el('p', {}, 'The AI did not suggest a code fix for this issue.')];
-    tabs = buildTabs(id, title, [
+    tabs = buildTabs(id, `Fixes for ${title}`, [
       { label: 'Design fix', content: design },
       { label: 'Code fix', content: code }
     ]);
@@ -267,7 +275,11 @@ function details(v, id) {
   const decision = el('fieldset', {}, el('legend', {}, 'My decision', hidden(`: ${title}`)),
     el('div', { class: 'choices' }, ...['Accept', 'Modify', 'Reject'].map(option => {
       const radio = el('input', { type: 'radio', name: `${id}-decision`, value: option, checked: s.decision === option });
-      radio.addEventListener('change', () => { s.decision = option; update(v); });
+      radio.addEventListener('change', () => {
+        s.decision = option;
+        update(v);
+        announce(`${title}: ${option}. ${progressText()}`);
+      });
       return el('label', { class: 'choice' }, radio, el('span', {}, option));
     })));
   const reason = el('textarea', { id: `${id}-reason`, rows: '3', 'aria-describedby': `${id}-hint` });
@@ -308,10 +320,11 @@ function buildTask(v, index) {
   });
 
   const number = el('span', { class: 'task-number', 'aria-hidden': 'true' });
+  const rejected = el('span', { class: 'change', hidden: true }, 'Rejected');
   const meta = el('p', { class: 'task-meta' },
     badge(severityOf(v)),
     el('span', {}, ROLES[roleOf(v)]),
-    el('span', {}, plural(v.elementCount, 'element')));
+    el('span', {}, plural(v.elementCount, 'element')), rejected);
   if (v.change) {
     const count = v.change === 'still' && v.previousCount !== v.elementCount ? ` (was ${v.previousCount})` : '';
     meta.append(el('span', { class: `change change-${v.change}` }, CHANGES[v.change] + count));
@@ -331,10 +344,12 @@ function buildTask(v, index) {
     node.dataset.status = s.status;
     node.classList.toggle('closed', isClosed(v));
     number.replaceChildren(isClosed(v) ? icon('check', 'M5 12.5l4.5 4.5L19 7.5') : String(index + 1).padStart(2, '0'));
+    rejected.hidden = outcome(v) !== 'rejected';
     let text = '';
     if (s.status === 'fixed' && !ready) text = 'Finish "A human must verify" to unlock Verified.';
     if (s.status === 'fixed' && ready) text = 'All checks are done. You can mark this Verified.';
     if (s.status === 'wontfix' && !s.reason.trim()) text = "Add a reason below to close this as Won't fix.";
+    if (outcome(v) === 'rejected') text = 'Rejected, so this counts as closed. The issue may still be on the page. Choose Accept or Modify to reopen it.';
     hint.textContent = text;
   };
   refresh();
@@ -343,17 +358,24 @@ function buildTask(v, index) {
 }
 
 const closedCount = () => tasks.filter(isClosed).length;
-const statusCount = status => tasks.filter(v => state[v.rule].status === status).length;
-const progressText = () => `${statusCount('verified')} of ${plural(tasks.length, 'task')} verified.`;
+const statusCount = kind => tasks.filter(v => outcome(v) === kind).length;
+const progressText = () => `${closedCount()} of ${plural(tasks.length, 'task')} closed.`;
 function announce(text) { announcer.textContent = text; }
 
 let updateSummary = () => {};
+let sections; // the Tasks, Alt text and Manual tests tabs
 function buildSummary(rows) {
   const number = el('span', { class: 'ring-number' });
-  const arc = ['circle', { class: 'progress-arc', cx: 82, cy: 82, r: 75, pathLength: 100, 'stroke-dasharray': '0 100' }];
+  const arc = className => ['circle', { class: `progress-arc ${className}`, cx: 82, cy: 82, r: 75, pathLength: 100 }];
   const ring = svg({ viewBox: '0 0 164 164' },
-    ['circle', { class: 'progress-track', cx: 82, cy: 82, r: 75 }], arc);
-  const circle = ring.querySelector('.progress-arc');
+    ['circle', { class: 'progress-track', cx: 82, cy: 82, r: 75 }], arc('arc-verified'), arc('arc-unfixed'));
+  const draw = (className, from, count) => {
+    const circle = ring.querySelector(`.${className}`);
+    const part = n => (n / tasks.length) * 100;
+    circle.setAttribute('stroke-dasharray', `${part(count)} ${100 - part(count)}`);
+    circle.setAttribute('stroke-dashoffset', String(-part(from)));
+    circle.style.visibility = count ? 'visible' : 'hidden';
+  };
   const counts = el('ul', { class: 'status-counts', role: 'list' });
   const heading = el('h2', { id: 'progress-title' }, 'Progress');
   const next = el('p', { class: 'next-title' });
@@ -363,6 +385,7 @@ function buildSummary(rows) {
   let target;
   button.addEventListener('click', () => {
     if (!target) return;
+    sections.select(0);
     if (target.node.hidden) clearFilters();
     target.open(true, true);
   });
@@ -370,11 +393,14 @@ function buildSummary(rows) {
 
   updateSummary = () => {
     const verified = statusCount('verified');
-    number.textContent = `${verified}/${tasks.length}`;
-    circle.setAttribute('stroke-dasharray', `${(verified / tasks.length) * 100} 100`);
-    circle.style.visibility = verified ? 'visible' : 'hidden';
-    counts.replaceChildren(...Object.entries(STATUSES).map(([key, label]) =>
-      el('li', {}, el('span', { class: 'count' }, String(statusCount(key))), ` ${label}`)));
+    const closed = closedCount();
+    number.textContent = `${closed}/${tasks.length}`;
+    draw('arc-verified', 0, verified);
+    draw('arc-unfixed', verified, closed - verified); // closed without a fix
+    const colors = { verified: 'arc-verified', wontfix: 'arc-unfixed', rejected: 'arc-unfixed' };
+    counts.replaceChildren(...Object.entries(OUTCOMES).map(([key, label]) =>
+      el('li', {}, el('span', { class: 'count' }, String(statusCount(key))), ` ${label}`,
+        colors[key] ? el('span', { class: `swatch ${colors[key]}`, 'aria-hidden': 'true' }) : null)));
     // Unstarted and in-progress work comes first, then fixes waiting for a person to verify them.
     const openRows = rows.filter(r => !isClosed(r.v));
     target = openRows.find(r => state[r.v.rule].status !== 'fixed') || openRows[0];
@@ -391,7 +417,7 @@ function buildSummary(rows) {
   };
   updateSummary();
   return el('section', { class: 'summary', 'aria-labelledby': 'progress-title' },
-    el('div', { class: 'ring-chart' }, ring, el('p', {}, number, ' ', el('span', {}, 'verified'))),
+    el('div', { class: 'ring-chart' }, ring, el('p', {}, number, ' ', el('span', {}, 'closed'))),
     el('div', { class: 'summary-counts' }, heading, counts),
     startHere);
 }
@@ -409,7 +435,7 @@ function buildFilters(rows) {
   const present = new Set(tasks.map(severityOf));
   const severity = pick('filter-severity', 'Severity',
     [['all', 'All severities'], ...SEVERITIES.filter(s => present.has(s)).map(s => [s, capital(s)])]);
-  const status = pick('filter-status', 'Status', [['all', 'All statuses'], ...Object.entries(STATUSES)]);
+  const status = pick('filter-status', 'Status', [['all', 'All statuses'], ...Object.entries(OUTCOMES)]);
   const shown = el('p', { class: 'shown', role: 'status' });
   const clear = el('button', { type: 'button', class: 'button quiet' }, 'Clear filters');
 
@@ -419,7 +445,7 @@ function buildFilters(rows) {
     for (const row of rows) {
       const match = (role === 'all' || roleOf(row.v) === role || roleOf(row.v) === 'both')
         && (severity.select.value === 'all' || severityOf(row.v) === severity.select.value)
-        && (status.select.value === 'all' || state[row.v.rule].status === status.select.value);
+        && (status.select.value === 'all' || outcome(row.v) === status.select.value);
       row.node.hidden = !match;
       if (match) count++;
     }
@@ -510,11 +536,11 @@ function buildExport() {
   });
   return el('section', { class: 'export', 'aria-labelledby': 'log-title' },
     el('h2', { id: 'log-title' }, 'Decision log'),
-    el('p', {}, 'Take your tasks, decisions and progress with you.'),
+    el('p', {}, 'Take your tasks, decisions, alt text reviews and test results with you.'),
     el('div', { class: 'actions' },
       copyButton('Copy log as CSV', '', buildCsv), download,
-      copyButton('Copy open tasks for GitHub', '', () =>
-        tasks.filter(v => !isClosed(v)).map(githubIssue).join('\n\n---\n\n') || 'No open tasks.')),
+      tasks.length ? copyButton('Copy open tasks for GitHub', '', () =>
+        tasks.filter(v => !isClosed(v)).map(githubIssue).join('\n\n---\n\n') || 'No open tasks.') : ''),
     el('details', {}, el('summary', {}, 'View the live log'), csvBox));
 }
 
@@ -536,19 +562,28 @@ function render() {
     root.append(el('p', {}, 'The automated checks found no issues on this page. That does not mean the page is accessible, so test it manually too.'));
   }
   const comparison = buildComparison();
-  if (!tasks.length) {
-    if (comparison) root.append(comparison);
-    return;
-  }
   const rows = tasks.map(buildTask);
-  root.append(buildSummary(rows));
+  if (tasks.length) root.append(buildSummary(rows));
   if (comparison) root.append(comparison);
-  root.append(
-    el('section', { 'aria-labelledby': 'tasks-title' },
-      el('h2', { id: 'tasks-title' }, 'Tasks'),
-      buildFilters(rows),
-      el('ol', { class: 'tasks', role: 'list' }, ...rows.map(r => r.node))),
-    buildExport());
+  const taskPanel = [el('h2', {}, 'Tasks'), ...(tasks.length
+    ? [buildFilters(rows), el('ol', { class: 'tasks', role: 'list' }, ...rows.map(r => r.node))]
+    : [el('p', {}, 'There are no tasks from the automated checks. Continue with the alt text review and manual tests.')])];
+  sections = buildTabs('section', 'Report sections', [
+    { label: 'Tasks', content: taskPanel },
+    { label: 'Alt text review', content: buildAltReview() },
+    { label: 'Manual tests', content: buildManualTests() }
+  ]);
+  const updateCounts = () => [
+    ['Tasks', closedCount(), tasks.length, 'closed'],
+    ['Alt text review', imagesReviewed(), reviewImages().length, 'reviewed'],
+    ['Manual tests', testsDone(), MANUAL_TESTS.length, 'done']
+  ].forEach(([label, done, total, word], i) =>
+    sections.tabs[i].replaceChildren(`${label} `, el('span', { class: 'tab-count' }, `${done}/${total}`, hidden(` ${word}`))));
+  reviewChanged.push(updateCounts);
+  const summary = updateSummary;
+  updateSummary = () => { summary(); updateCounts(); };
+  updateCounts();
+  root.append(el('div', { class: 'sections' }, ...sections.nodes), buildExport());
   save();
 }
 
@@ -569,6 +604,7 @@ async function load() {
         ? saved[v.rule]
         : startingState(v, saved[v.rule] || earlier[v.rule]);
     }
+    loadReview(id, report.comparison?.previousId);
     render();
   } catch (err) {
     statusText.textContent = '';

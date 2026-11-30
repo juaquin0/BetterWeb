@@ -7,7 +7,7 @@ const ROLES = ['designer', 'developer', 'both'];
 const CONFIDENCE = ['high', 'medium', 'low'];
 const BEST_PRACTICE = 'None. axe lists this as a best practice, with no WCAG criterion.';
 
-const SYSTEM = `You help small teams without an accessibility specialist understand automated axe-core results. A person reviews everything you write and decides what to do.
+const SYSTEM = `You help independent designers and developers without an accessibility specialist understand automated axe-core results. A person reviews everything you write and decides what to do.
 
 For each violation in the input, return one entry with the same "rule" id:
 - taskTitle: the work to do as a short to-do item, starting with a verb, at most 9 words, with no period. For example "Add alt text to 33 images".

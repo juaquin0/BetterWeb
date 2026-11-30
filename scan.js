@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const AxeBuilder = require('@axe-core/playwright').default;
+const crypto = require('crypto');
 const fs = require('fs');
 const { UserError, validateUrl, startSafeProxy } = require('./url-safety');
 
@@ -9,6 +10,8 @@ const PAGE_TIMEOUT = 30_000;
 const MAX_SELECTORS = 50;
 const MAX_SHOTS = 10;
 const SHOT_BUDGET = 8_000; // screenshots are optional, so they get limited time
+const MAX_IMAGES = 30; // different images listed for alt text review
+const IMAGE_BUDGET = 10_000;
 const TOTAL_TIMEOUT = 60_000; // safety net if a page hangs while axe is running
 
 const rank = impact => {
@@ -68,6 +71,77 @@ async function addScreenshots(page, violations) {
   }
 }
 
+// Lists visible images and their alt text so a person can judge them. Never fails the scan.
+async function collectImages(page) {
+  const found = { total: 0, items: [] };
+  const deadline = Date.now() + IMAGE_BUDGET;
+  try {
+    const handles = (await page.$$('img, input[type="image"], [role="img"]')).slice(0, 300);
+    const details = await page.evaluate(els => els.map(el => {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const labelled = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+        .map(id => document.getElementById(id)?.textContent || '').join(' ');
+      const svgTitle = el.querySelector('title')?.textContent;
+      const text = [labelled, el.getAttribute('aria-label'), el.getAttribute('alt'), svgTitle, el.getAttribute('title')]
+        .find(t => t && t.trim());
+      const silent = Boolean(el.closest('[aria-hidden="true"]')) || /^(none|presentation)$/.test(el.getAttribute('role') || '');
+      return {
+        visible: box.width > 2 && box.height > 2 && style.visibility !== 'hidden',
+        src: el.currentSrc || el.src || '',
+        tag: el.tagName.toLowerCase(),
+        text: text || '',
+        empty: silent || (el.getAttribute('alt') !== null && !text),
+        linked: Boolean(el.closest('a[href], button'))
+      };
+    }), handles);
+
+    // Everything below comes from an untrusted page, so force types and lengths.
+    const seen = new Map();
+    details.forEach((d, i) => {
+      if (!d?.visible || !handles[i]) return;
+      const src = String(d.src);
+      const text = String(d.text).replace(/\s+/g, ' ').trim().slice(0, 500);
+      const state = d.empty ? 'empty' : text ? 'text' : 'missing';
+      const id = crypto.createHash('sha256').update(JSON.stringify([src, d.tag, text, state, src ? 0 : i])).digest('hex').slice(0, 16);
+      if (seen.has(id)) { seen.get(id).item.count++; return; }
+      let name = '';
+      try {
+        const parsed = new URL(src);
+        if (parsed.protocol !== 'data:') name = decodeURIComponent(parsed.pathname.split('/').pop());
+      } catch { /* no usable file name */ }
+      const item = {
+        id, state, name: name.slice(0, 120) || (src ? 'Embedded image' : 'Graphic'),
+        text: state === 'text' ? text : '', linked: Boolean(d.linked), count: 1
+      };
+      seen.set(id, { item, handle: handles[i] });
+    });
+    found.total = seen.size;
+    const chosen = [...seen.values()].slice(0, MAX_IMAGES);
+    found.items = chosen.map(c => c.item);
+
+    for (const { item, handle } of chosen) {
+      if (Date.now() > deadline) break;
+      try {
+        await handle.scrollIntoViewIfNeeded({ timeout: 1000 });
+        await page.waitForTimeout(50); // let lazy images draw
+        const box = await handle.boundingBox();
+        const view = page.viewportSize();
+        if (!box) continue;
+        const x = Math.max(0, box.x);
+        const y = Math.max(0, box.y);
+        const clip = { x, y, width: Math.min(box.width, view.width - x, 480), height: Math.min(box.height, view.height - y, 360) };
+        if (clip.width < 2 || clip.height < 2) continue;
+        const image = await page.screenshot({ clip, type: 'jpeg', quality: 60, timeout: 2000 });
+        if (image.length < 150_000) item.thumb = `data:image/jpeg;base64,${image.toString('base64')}`;
+      } catch { /* moving or covered image: list it without a picture */ }
+    }
+  } catch (err) {
+    console.error('Image list incomplete:', err.message.split('\n')[0]);
+  }
+  return found;
+}
+
 async function scan(input) {
   const url = await validateUrl(input);
   const proxy = await startSafeProxy();
@@ -102,6 +176,7 @@ async function scan(input) {
       violations: simplify(results.violations)
     };
     await addScreenshots(page, result.violations);
+    result.images = await collectImages(page);
     return result;
   } catch (err) {
     if (err instanceof UserError) throw err;
